@@ -30,5 +30,5 @@ After changing a sentence or the name, record again with `tools/record-voice.py`
 It expects standard colours: white opposite yellow, red opposite orange, blue
 opposite green.
 
-The recordings use the [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voice
-"Emma". The font is [Baloo 2](https://github.com/EkType/Baloo2) (SIL Open Font License).
+The voice is computer-made, designed and recorded with
+[Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache 2.0). The font is [Baloo 2](https://github.com/EkType/Baloo2) (SIL Open Font License).

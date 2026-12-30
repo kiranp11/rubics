@@ -77,3 +77,15 @@ test('made-up pictures: finished, unturned and backwards turns', () => {
   console.log(Object.entries(n).map(([k, v]) => `${k} ${(100 * v / N).toFixed(1)}%`).join(', '));
   assert.ok(n.yes > N * 0.95 && n.unturnedYes < N * 0.01 && n.reverseYes < N * 0.01);
 });
+
+test('a yellow and white swap in a bright picture is a maybe, not a guess', () => {
+  // From a real run: the back went from blue yellow blue green to blue white blue green.
+  const shifts = [[-0.003, -0.002, -0.005], [-0.024, -0.002, -0.016], [-0.02, -0.011, -0.026], [0.004, 0.008, -0.022], [0.005, 0.011, -0.019], [-0.017, 0.004, -0.011]];
+  const start = '400432522551134354301012';
+  const before = ["D'", "R'", "D'", 'L', 'U', 'L'].reduce(applyMove, start);
+  assert.equal(before.slice(20), '5352');
+  assert.equal(judge(before, 'L', [[14, 180, 254], [251, 249, 254], [36, 179, 248], [122, 234, 194]], shifts), 'maybe');
+  // Here the backwards turn would look almost the same.
+  const second = applyMove(start, "D'");
+  assert.equal(judge(second, "R'", [[254, 208, 105], [253, 250, 254], [254, 251, 250], [253, 250, 254]], shifts), 'maybe');
+});

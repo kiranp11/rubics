@@ -56,26 +56,34 @@ export function goalWords(now, before) {
 
 const most = (state, c) => Math.max(...[0, 4, 8, 12, 16, 20].map((i) => [...state.slice(i, i + 4)].filter((x) => +x === c).length));
 
-/** Why this turn? before and after are the cube either side of it. */
-export function whyWords(now, before, after, isLast) {
+/**
+ * What this turn does, or '' when there is nothing useful to say. before and
+ * after are the cube either side of it; left counts the turns to the end of this
+ * goal, this one included.
+ */
+export function whyWords(now, before, after, isLast, left) {
   if (now.undo) return 'This puts it back how it was.';
   if (isLast) return 'This one finishes the whole cube!';
-  if (now.goal === 3) return 'This takes the corners a step closer to home.';
+  if (now.goal === 3) return left === 3 ? 'Three more turns, and your cube is solved!' : '';
   const had = most(before, now.colour), has = most(after, now.colour);
   if (has > had && has === 4) return `This finishes the ${colour(now.colour)} side!`;
   if (has > had) return `This puts ${['', '', 'two', 'three'][has]} ${colour(now.colour)} squares together.`;
-  return 'This makes room for the next turn.';
+  return left === 2 ? `Two more turns, and the ${colour(now.colour)} side is done!` : '';
 }
+
+/** Turns until the goal of step n is reached, that one included. */
+export const turnsLeft = (steps, n) => steps.slice(n).filter((s) => s.goal === steps[n].goal).length;
 
 export const sentences = (text) => text.match(/[^.!?]+[.!?]+/g)?.map((s) => s.trim()) || [];
 
 /** Every sentence that can be spoken, for recording and testing. */
 export function allSentences() {
   const texts = [...Object.values(SAY).flat(), ...Object.values(TURNS).map((t) => `${t}.`),
-    'This puts it back how it was.', 'This one finishes the whole cube!', 'This takes the corners a step closer to home.',
-    'This makes room for the next turn.', goalWords({ goal: 3 })];
+    'This puts it back how it was.', 'This one finishes the whole cube!',
+    'Three more turns, and your cube is solved!', goalWords({ goal: 3 })];
   for (let c = 0; c < 6; c++) {
-    texts.push(goalWords({ goal: 1, colour: c }), goalWords({ goal: 2, colour: c }), `This finishes the ${colour(c)} side!`);
+    texts.push(goalWords({ goal: 1, colour: c }), goalWords({ goal: 2, colour: c }), `This finishes the ${colour(c)} side!`,
+      `Two more turns, and the ${colour(c)} side is done!`);
     for (const n of ['two', 'three']) texts.push(`This puts ${n} ${colour(c)} squares together.`);
   }
   return [...new Set(texts.flatMap(sentences))];

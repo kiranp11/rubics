@@ -14,8 +14,9 @@ const CLEAR = 0.012; // how much better than any other explanation
 
 /**
  * colours: four [r, g, b] squares from the camera. shifts: colour corrections
- * from the scan. Returns 'yes', 'same' (not turned yet), { wrong: move }, or
- * null when it can't tell.
+ * from the scan. Returns 'yes', 'same' (not turned yet), { wrong: move },
+ * 'maybe' (it looks right, but so does something else, as when only yellow and
+ * white swap in a bright picture), or null when it can't tell.
  */
 export function judge(before, move, colours, shifts) {
   const known = new Map();
@@ -35,6 +36,7 @@ export function judge(before, move, colours, shifts) {
 
   if (right < CLOSE && right + CLEAR < Math.min(same, reverse) && right <= wrong[0].off) return 'yes';
   if (same < CLOSE && same + CLEAR < Math.min(right, wrong[0].off)) return 'same';
+  if (right < CLOSE && right - CLEAR <= Math.min(same, reverse, wrong[0].off)) return 'maybe';
   // Turning one row one way can look like turning the other row the other way
   // from behind, so only name a wrong turn when nothing else comes close.
   if (wrong[0].off < CLOSE && wrong[0].off + CLEAR < Math.min(right, same, wrong[1].off)) return { wrong: wrong[0].m };

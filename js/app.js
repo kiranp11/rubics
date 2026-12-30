@@ -8,7 +8,7 @@ import { Cube3D } from './cube3d.js';
 import { Scanner } from './scan.js';
 import { bee, butterfly, ladybug } from './art.js';
 import { say, setVoice, wakeVoice } from './voice.js';
-import { SAY, TURNS, goalWords, whyWords } from './words.js';
+import { SAY, TURNS, goalWords, turnsLeft, whyWords } from './words.js';
 
 const $ = (id) => document.getElementById(id);
 const comma = NAME ? `, ${NAME}` : '';
@@ -256,6 +256,7 @@ const stateAt = (n) => steps.slice(0, n).reduce((state, s) => applyMove(state, s
 
 let lookedAway = false; // true once the camera has seen something other than the unturned cube
 let hintAt = 0;         // no spoken hints before this time
+let askAt = 0;          // no picture question before this time
 let resting = false;    // true during the pause after a good turn
 let lastSeen = '';
 
@@ -265,11 +266,12 @@ function drawStep(...before) {
   if ($('steps').hidden) show('steps');
   const now = steps[step], cube = stateAt(step), after = stateAt(step + 1);
   const again = steps[step - 1]?.move === now.move;
-  const why = whyWords(now, cube, after, step === steps.length - 1);
+  const why = whyWords(now, cube, after, step === steps.length - 1, turnsLeft(steps, step));
   resting = false;
   lookedAway = false;
   lastSeen = '';
   hintAt = performance.now() + 6000;
+  askAt = performance.now() + (before.includes(SAY.lookAgain) ? 12000 : 6000);
   $('stepText').textContent = TURNS[now.move];
   $('why').textContent = why;
   $('showMe').hidden = !watching();
@@ -308,6 +310,8 @@ function onWatch(colours, heldFor) {
   if (seen !== 'same') lookedAway = true;
   if (seen === 'yes' && heldFor > 350) { goodTurn(); return; }
   const now = performance.now();
+  // It may well be right, but the camera can't be sure: let her compare.
+  if (seen === 'maybe' && heldFor > 1500 && now > askAt) { openCheck(); return; }
   if (now < hintAt) return;
   if (seen === 'same' && lookedAway && heldFor > 2500) {
     hintAt = now + 12000;
