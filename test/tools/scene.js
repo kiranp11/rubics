@@ -31,7 +31,7 @@ export function person(rnd, size) {
   };
 }
 
-/** cube: { cx, cy, half, roll, yaw, pitch, colours, kind, light: [r, g, b], fingers, glare } */
+/** cube: { cx, cy, half, roll, yaw, pitch, colours, kind, light: [r, g, b], fingers, glare, haze: [strength, x, y] } */
 export function drawScene(size, background, cube, rnd, noise = 12) {
   const out = new Uint8ClampedArray(size * size * 4);
   const paint = cube && PAINT[cube.kind];
@@ -53,6 +53,8 @@ export function drawScene(size, background, cube, rnd, noise = 12) {
     const sideW = 2 * Math.abs(Math.tan(cube.yaw)), topH = 2 * Math.abs(Math.tan(cube.pitch));
     if (Math.abs(u) < 1 && Math.abs(v) < 1) {
       col = face(u, v, cube.colours, 1 + 0.12 * u * cube.slope);
+      // A pale shine that fades across the side, as on a glossy cube near a window or screen.
+      if (cube.haze) { const g = cube.haze[0] * Math.max(0, Math.min(1, 0.5 + (u * cube.haze[1] + v * cube.haze[2]) / 2)); col = col.map((q) => q + (255 - q) * g); }
       if (cube.glare) { const g = Math.exp(-((u - cube.glare[0]) ** 2 + (v - cube.glare[1]) ** 2) / 0.05) * 90; col = col.map((q) => q + g); }
     } else if (Math.abs(v) < 1 && u * Math.sign(cube.yaw) > 1 && Math.abs(u) < 1 + sideW) {
       col = face(((Math.abs(u) - 1) / sideW) * 2 - 1, v, cube.side, 0.75);

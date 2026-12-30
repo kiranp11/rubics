@@ -3,7 +3,7 @@ import { SOLVED, applyMove, inverse, spin } from './cube.js';
 import { plan, prepare } from './lesson.js';
 import { judge } from './check.js';
 import { log } from './log.js';
-import { COLOURS, nameColours, readCube, toState } from './colours.js';
+import { COLOURS, nameColours, oddOneOut, readCube, toState } from './colours.js';
 import { Cube3D } from './cube3d.js';
 import { Scanner } from './scan.js';
 import { bee, butterfly, ladybug } from './art.js';
@@ -13,7 +13,8 @@ import { SAY, TURNS, goalWords, turnsLeft, whyWords } from './words.js';
 const $ = (id) => document.getElementById(id);
 const comma = NAME ? `, ${NAME}` : '';
 
-const UNSURE = 0.055; // above this the camera colours don't fit any cube well
+const UNSURE = 0.03; // above this the colours don't fit a cube well: real good scans give under 0.02, bad ones over 0.04
+const RETRIES = 2;   // how often to ask for a misread side again before asking a grown-up
 
 let sides = [];        // { colours, photo } for each scanned side
 let top = null;        // a scan of the top, asked for only when the sides leave doubt
@@ -60,7 +61,13 @@ function home() {
 
 const SCAN_WORDS = ['Show me side 1', 'Turn it. Show me side 2', 'Turn it. Show me side 3', 'Turn it. Show me side 4'];
 
+let missing = null; // which side was misread and must be shown again
+let retries = 0;
+let lastShown = 3;  // the side facing the camera when the scan ended
+
 async function beginScan() {
+  missing = null;
+  retries = 0;
   painting = false;
   sides = [];
   top = null;
@@ -105,7 +112,9 @@ function onSide(side) {
     return;
   }
   if (sides.length === 4) return;
-  sides.push(side);
+  lastShown = missing ?? sides.length;
+  sides.splice(lastShown, 0, side);
+  missing = null;
   log('side taken', { number: sides.length });
   drawScan(sides.length < 4 ? SCAN_WORDS[sides.length] : 'All four wings!');
   if (sides.length < 4) {
@@ -135,7 +144,19 @@ function finishReading() {
     return;
   }
   // With a front camera, the side facing you is the one opposite the last side shown.
-  front = scanner.mirrored ? cube.order[(cube.order.indexOf(3) + 2) % 4] : 3;
+  front = scanner.mirrored ? cube.order[(cube.order.indexOf(lastShown) + 2) % 4] : lastShown;
+  if (cube.error > UNSURE && retries < RETRIES) {
+    // Keep the three good sides and look for the odd one out again.
+    retries++;
+    missing = oddOneOut(sides.map((s) => s.colours));
+    log('misread', { side: missing + 1 });
+    scanner.forget(sides.splice(missing, 1)[0].colours);
+    top = null;
+    drawScan('One more look. Turn it to the side I missed');
+    say(SAY.missed);
+    scanner.setMode('scan');
+    return;
+  }
   if (cube.error > UNSURE) {
     // Show what the camera saw, not our best guess, so mistakes are easy to spot.
     guess = sides.map((s) => nameColours(s.colours, cube.shifts));
@@ -391,8 +412,8 @@ $('snap').onclick = () => scanner.snap();
 $('undo').onclick = () => {
   if (sides.length === 4 && !wantTop) return;
   wantTop = false;
-  sides.pop();
-  scanner.undo();
+  missing = null;
+  scanner.forget(sides.pop().colours);
   drawScan(`Show me side ${sides.length + 1} again`);
   say(SAY.again);
 };

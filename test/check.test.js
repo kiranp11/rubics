@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SOLVED, MOVES, EASY_MOVES, applyMove, inverse } from '../js/cube.js';
-import { readCube } from '../js/colours.js';
+import { oddOneOut, readCube, toLab } from '../js/colours.js';
+import { likeStickers } from '../js/detect.js';
 import { judge } from '../js/check.js';
 
 let seed = 11;
@@ -88,4 +89,27 @@ test('a yellow and white swap in a bright picture is a maybe, not a guess', () =
   // Here the backwards turn would look almost the same.
   const second = applyMove(start, "D'");
   assert.equal(judge(second, "R'", [[254, 208, 105], [253, 250, 254], [254, 251, 250], [253, 250, 254]], shifts), 'maybe');
+});
+
+test('real pictures: skin and walls are not white squares', () => {
+  const like = (colours) => likeStickers(colours.map(toLab));
+  // Taken for a side in real runs: skin, red squares next to skin, and a wall.
+  assert.ok(!like([[197, 165, 162], [185, 164, 166], [233, 197, 212], [217, 185, 184]]));
+  assert.ok(!like([[247, 121, 157], [186, 157, 164], [245, 109, 146], [174, 146, 156]]));
+  assert.ok(!like([[146, 151, 166], [164, 170, 187], [130, 134, 147], [131, 136, 151]]));
+  // Real sides, in bright and in ordinary light.
+  for (const list of Object.values(real.sides)) for (const side of list) assert.ok(like(side));
+  for (const { colours } of real.checks) assert.ok(like(colours));
+  assert.ok(like([[215, 212, 206], [30, 86, 176], [32, 150, 80], [215, 212, 206]]));
+});
+
+test('real pictures: a misread side is noticed and named', () => {
+  const good = Object.values(real.sides).map((list) => list[0]);
+  assert.ok(readCube(good).error < 0.03);
+  const skin = [[247, 121, 157], [186, 157, 164], [245, 109, 146], [174, 146, 156]];
+  for (let s = 0; s < 4; s++) {
+    const sides = good.map((side, i) => (i === s ? skin : side));
+    assert.ok(readCube(sides).error > 0.03);
+    assert.equal(oddOneOut(sides), s);
+  }
 });

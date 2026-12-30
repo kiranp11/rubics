@@ -12,6 +12,9 @@ turn before moving on. Everything runs in the browser; no pictures leave the dev
 The local server also saves run logs (words and numbers, no pictures) in `logs/`,
 which Git ignores. The published page keeps no logs.
 
+To find out why a cube is missed, open http://localhost:8000/?pictures. That also
+saves camera pictures in `logs/`. It only works on the local server.
+
 ## How it fits together
 
 | File | Job |

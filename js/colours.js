@@ -179,9 +179,10 @@ function fit(labs, pins, order, start) {
       sides[order[i]][1 + low] = o.left;
       sides[order[(i + 1) % 4]][low] = o.right;
     });
-    if (!labs[0][0]) break;
+    if (labs.every((side) => !side[0])) break;
     // Given these colours, which lighting suits each side, and what is left over?
     labs.forEach((side, s) => {
+      if (!side[0]) return;
       let least = Infinity;
       LOOKS.forEach((look, n) => {
         const miss = side.reduce((sum, lab, q) => sum + difference(lab, shifted(look[sides[s][q]], shifts[sides[s][q]])) ** 2, 0);
@@ -192,7 +193,7 @@ function fit(labs, pins, order, start) {
       const sum = [0, 0, 0];
       let n = ANCHOR;
       labs.forEach((side, s) => side.forEach((lab, q) => {
-        if (sides[s][q] === c) { n++; lab.forEach((v, d) => { sum[d] += v - LOOKS[looks[s]][c][d]; }); }
+        if (lab && sides[s][q] === c) { n++; lab.forEach((v, d) => { sum[d] += v - LOOKS[looks[s]][c][d]; }); }
       }));
       return sum.map((v) => v / n);
     });
@@ -225,7 +226,7 @@ export function readCube(samples, pins = null, top = null) {
       const f = fit(labs, pins, order, start);
       if (!f) break;
       if (!best || f.cost < best.cost) best = f;
-      if (!samples[0][0]) break; // painted by hand: lighting doesn't matter
+      if (samples.every((side) => !side[0])) break; // painted by hand: lighting doesn't matter
     }
     if (!best) continue;
     best.score = best.cost + extra;
@@ -237,6 +238,12 @@ export function readCube(samples, pins = null, top = null) {
   if (!first) return null;
   first.unsure = Boolean(second) && second.score - first.score < 0.012;
   return first;
+}
+
+/** Which side was most likely misread: the one the other three fit best without. */
+export function oddOneOut(samples) {
+  const without = samples.map((_, s) => readCube(samples.map((side, i) => (i === s ? [null, null, null, null] : side)))?.error ?? Infinity);
+  return without.indexOf(Math.min(...without));
 }
 
 const faceMiss = (squares, n) => squares.reduce((sum, rgb) => {

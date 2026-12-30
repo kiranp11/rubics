@@ -1,7 +1,7 @@
 // Watches the camera and takes a picture of each side when the cube is held still.
 
 import { FRAME, TILTS, findFace, nearMiss, sampleAt } from './detect.js';
-import { log } from './log.js';
+import { keepPicture, log } from './log.js';
 import { COLOURS, nameColours, toLab, difference } from './colours.js';
 
 const HOLD = 700;          // ms the cube must be still
@@ -75,9 +75,9 @@ export class Scanner {
     return all.filter((d) => d.kind === 'videoinput').length > 1;
   }
 
-  /** Forget the last side taken, so it can be shown again. */
-  undo() {
-    this.taken.pop();
+  /** Forget a side, so it can be shown again. */
+  forget(colours) {
+    this.taken = this.taken.filter((t) => t !== colours);
     this.still = null;
   }
 
@@ -110,6 +110,7 @@ export class Scanner {
     const face = (this.seen && findFace(data, this.seen)) || findFace(data, null, [TILTS[this.frame % 3]]);
     this.seen = face;
     this.note(face, now);
+    keepPicture(this.video, this.crop, this.mode, Boolean(face));
     if (!face) {
       if (++this.missing >= (this.mode === 'watch' ? GONE_WATCHING : GONE)) {
         this.still = null;

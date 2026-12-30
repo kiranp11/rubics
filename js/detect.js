@@ -100,6 +100,25 @@ function sharp(t, a, b, la, lb, d, line, h) {
   return true;
 }
 
+/**
+ * Could these four colours be cube squares? Pale skin and walls look a bit like
+ * white, but real white is about as bright as the brightest square and clearly
+ * brighter than red or blue in the same light.
+ */
+export function likeStickers(labs) {
+  const pale = labs.filter((c) => Math.hypot(c[1], c[2]) < 0.07);
+  if (!pale.length) return true;
+  const light = pale.map((c) => c[0]);
+  const low = Math.min(...light), high = Math.max(...light);
+  if (high - low > 0.12) return false;
+  if (pale.length === 4) return low > 0.8 && high - low < 0.08;
+  return labs.every((c) => {
+    if (pale.includes(c)) return true;
+    const redOrBlue = c[2] < -0.05 || (c[1] > 0.08 && c[2] < 0.1);
+    return low > c[0] + (redOrBlue ? 0.18 : c[0] > 0.75 && c[2] > 0.08 ? -0.1 : 0.05);
+  });
+}
+
 /** Search one turned frame. Returns the best face in that frame's own coordinates. */
 function search(t, tilt, near) {
   let best = null;
@@ -133,6 +152,7 @@ function search(t, tilt, near) {
           vivid += chroma < 0.05 || lab[0] > 0.93 ? 0.12 : Math.min(chroma, 0.16);
           labs.push(lab);
         }
+        if (!likeStickers(labs)) continue;
         let inner = 0;
         for (const [a, b] of INNER) {
           const d = difference(labs[a], labs[b]);

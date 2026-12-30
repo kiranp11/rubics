@@ -27,6 +27,7 @@ export const SAY = {
   again: 'Show me that side again.',
   seen: 'I’ve seen this side. Turn the cube to a new one.',
   top: 'Now show me the top of your cube.',
+  missed: 'One side was hard to see. Turn the cube slowly, and I’ll find it.',
   unsure: 'I’m not sure about these colours. Can a grown-up help?',
   fix: 'Let’s fix the colours.',
   paint: 'Let’s colour in your cube.',
