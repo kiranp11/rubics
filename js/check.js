@@ -27,12 +27,16 @@ export function judge(before, move, colours, shifts) {
   };
   const either = (state) => Math.min(off(state, 'B'), off(state, 'F'));
 
-  const right = either(applyMove(before, move));
+  // From the front, the backwards turn can look just like the right turn from the
+  // back, so compare the two from the same place.
+  const after = applyMove(before, move);
+  const from = off(after, 'B') <= off(after, 'F') ? 'B' : 'F';
+  const right = off(after, from);
   const same = either(before);
   const wrong = EASY_MOVES.filter((m) => m !== move)
     .map((m) => ({ m, off: off(applyMove(before, m), 'B') }))
     .sort((a, b) => a.off - b.off);
-  const reverse = either(applyMove(before, inverse(move)));
+  const reverse = off(applyMove(before, inverse(move)), from);
 
   if (right < CLOSE && right + CLEAR < Math.min(same, reverse) && right <= wrong[0].off) return 'yes';
   if (same < CLOSE && same + CLEAR < Math.min(right, wrong[0].off)) return 'same';

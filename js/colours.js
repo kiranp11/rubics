@@ -29,8 +29,9 @@ const BRIGHT = [
   [[253, 250, 254], [254, 75, 95], [128, 228, 162], [255, 251, 233], [254, 212, 110], [8, 163, 254]],
   [[254, 251, 255], [255, 140, 145], [160, 245, 190], [255, 252, 244], [254, 246, 148], [60, 186, 254]],
 ];
-// Plain, yellowish and bluish room light.
-const LIGHTS = [[1, 1, 1], [1.08, 1, 0.8], [0.85, 0.98, 1.1]];
+// Plain, yellowish and bluish room light, then a warm lamp, and dim light from
+// warm to plain.
+const LIGHTS = [[1, 1, 1], [1.08, 1, 0.8], [0.85, 0.98, 1.1], [1.1, 0.95, 0.55], [0.72, 0.62, 0.42], [0.6, 0.58, 0.55], [0.45, 0.38, 0.25]];
 
 export function toLab([r, g, b]) {
   const lin = (v) => {
@@ -161,6 +162,7 @@ const ORDERS = [
   { order: [0, 3, 2, 1], extra: 0.008 },
   ...[[0, 1, 3, 2], [0, 2, 1, 3], [0, 2, 3, 1], [0, 3, 1, 2]].map((order) => ({ order, extra: 0.02 })),
 ];
+const DOUBT = 0.001; // two cubes this close in cost are equally likely
 const ANCHOR = 1.5; // how strongly the colours are held near their usual look
 
 function fit(labs, pins, order, start) {
@@ -212,8 +214,10 @@ function fit(labs, pins, order, start) {
  * number chosen by hand, or null. top, if given, is a scan of the top, which
  * settles any doubt about the order.
  *
- * Returns { sides, order, shifts, caps, error, unsure } or null when no real cube
- * fits. unsure is true when another order fits nearly as well.
+ * Returns { sides, order, shifts, caps, error, unsure, doubt } or null when no real
+ * cube fits. unsure is true when another order fits nearly as well. doubt is the
+ * side to look at again when other colours fit nearly as well, as when white and
+ * yellow look alike in dim light.
  */
 export function readCube(samples, pins = null, top = null) {
   const labs = samples.map((side) => side.map((rgb) => rgb && see(rgb)));
@@ -222,13 +226,21 @@ export function readCube(samples, pins = null, top = null) {
   const found = [];
   for (const { order, extra } of ORDERS) {
     let best = null;
+    const tried = [];
     for (const start of starts) {
       const f = fit(labs, pins, order, start);
       if (!f) break;
+      tried.push(f);
       if (!best || f.cost < best.cost) best = f;
       if (samples.every((side) => !side[0])) break; // painted by hand: lighting doesn't matter
     }
     if (!best) continue;
+    // How much better is this than the next best cube, and which side do they differ on most?
+    const next = tried.filter((f) => f.sides.join() !== best.sides.join()).sort((a, b) => a.cost - b.cost)[0];
+    if (next && next.cost - best.cost < DOUBT) {
+      const apart = best.sides.map((side, s) => side.filter((c, q) => c !== next.sides[s][q]).length);
+      best.doubt = apart.indexOf(Math.max(...apart));
+    }
     best.score = best.cost + extra;
     if (top) best.score += topMismatch(best, top);
     found.push(best);

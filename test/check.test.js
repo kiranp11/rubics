@@ -113,3 +113,37 @@ test('real pictures: a misread side is noticed and named', () => {
     assert.equal(oddOneOut(sides), s);
   }
 });
+
+test('a right turn is not a maybe just because a backwards one looks the same from the front', () => {
+  // From a real run: back orange red orange white, as asked.
+  const start = '454533402120051103214253';
+  const before = ['D', "R'", 'U', 'R', "D'", 'L'].reduce(applyMove, start);
+  const after = applyMove(before, 'D'), other = applyMove(before, "D'");
+  assert.equal(after.slice(20), other.slice(8, 12));
+  const none = Array.from({ length: 6 }, () => [0, 0, 0]);
+  assert.equal(judge(before, 'D', [[211, 86, 7], [163, 18, 40], [222, 88, 5], [203, 185, 211]], none), 'yes');
+});
+
+test('white and yellow under a warm or dim lamp: right, or asked again, but not guessed', () => {
+  const lin = (v) => ((v / 255 + 0.055) / 1.055) ** 2.4, gam = (v) => 255 * (1.055 * Math.min(1, Math.max(0.003, v)) ** (1 / 2.4) - 0.055);
+  const paint = PAINT[0].map((c) => c.map(lin));
+  for (const [name, warm, bright] of [['warm lamp', 0.7, 0.8], ['dim lamp', 0.5, 0.3], ['very dim lamp', 0.6, 0.15]]) {
+    const N = 60;
+    let right = 0, asked = 0, guessed = 0;
+    for (let i = 0; i < N; i++) {
+      let s = SOLVED;
+      for (let k = 0; k < 25; k++) s = applyMove(s, MOVES[Math.floor(rnd() * MOVES.length)]);
+      const truth = ['F', 'R', 'B', 'L'].map((f) => side(s, f));
+      const cube = readCube(truth.map((cs) => {
+        const w = warm + (rnd() - 0.5) * 0.2, g = bright * (0.85 + rnd() * 0.3), light = [g * (1 + 0.45 * w), g, g * (1 - 0.72 * w)];
+        return cs.map((c) => paint[c].map((v, k) => gam((v * light[k] + 0.012) * (0.92 + rnd() * 0.16)) + (rnd() - 0.5) * 10));
+      }));
+      const again = !cube || cube.error > 0.03 || cube.doubt !== undefined;
+      if (again) asked++;
+      else if (cube.sides.join() === truth.join()) right++;
+      else guessed++;
+    }
+    console.log(`${name}: right ${right}/${N}, asked again ${asked}, wrong ${guessed}`);
+    assert.ok(right >= N * 0.9 && guessed <= 1);
+  }
+});

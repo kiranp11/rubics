@@ -9,6 +9,7 @@ export function makeRandom(seed) {
   return () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 }
 
+const RAINBOW = [[200, 40, 80], [235, 200, 50], [230, 100, 50], [50, 80, 190], [30, 150, 90]]; // the letters of the real name
 const SKIN = [[224, 178, 150], [188, 138, 108], [140, 96, 72], [96, 64, 48]];
 
 export function person(rnd, size) {
@@ -32,7 +33,8 @@ export function person(rnd, size) {
 }
 
 /** cube: { cx, cy, half, roll, yaw, pitch, colours, kind, light: [r, g, b], fingers, glare, haze: [strength, x, y],
- * logo: { at: which square, turn: quarter turns, tall, ink: [r, g, b] } } */
+ * logo: { at: which square, turn: quarter turns, tall, ink: [r, g, b], slant: true if it runs from corner to corner },
+ * line: width of the dark lines, for kind 'stickers' } */
 export function drawScene(size, background, cube, rnd, noise = 12) {
   const out = new Uint8ClampedArray(size * size * 4);
   const paint = cube && PAINT[cube.kind];
@@ -51,11 +53,11 @@ export function drawScene(size, background, cube, rnd, noise = 12) {
       const logo = colours === cube.colours && cube.logo;
       if (logo && k === 0 && logo.at === (b > 0 ? 2 : 0) + (a > 0 ? 1 : 0)) {
         // The maker's name: a row of letters across the middle of a white square.
-        const p = Math.abs(a) * 2 - 1, q = Math.abs(b) * 2 - 1, [along, up] = logo.turn % 2 ? [q, p] : [p, q];
+        const p = Math.abs(a) * 2 - 1, q = Math.abs(b) * 2 - 1, [along, up] = logo.slant ? [(p + (logo.turn % 2 ? q : -q)) * 0.71, (q - (logo.turn % 2 ? p : -p)) * 0.71] : logo.turn % 2 ? [q, p] : [p, q];
         const letter = (along + 0.8) * 4.4;
-        if (Math.abs(up) < logo.tall && Math.abs(along) < 0.8 && (letter % 1 < 0.45 || (letter % 1 < 0.8 && Math.abs(up) > logo.tall * 0.6))) return shade(logo.ink, dim);
+        if (Math.abs(up) < logo.tall && Math.abs(along) < 0.8 && (letter % 1 < 0.45 || (letter % 1 < 0.8 && Math.abs(up) > logo.tall * 0.6))) return shade(logo.slant ? RAINBOW[Math.floor(letter) % 5] : logo.ink, dim);
       }
-      if (black) return seam < 0.05 || edge < 0.06 ? [24, 24, 26] : shade(paint[k], dim);
+      if (black) return seam < (cube.line || 0.05) || edge < (cube.line || 0.06) ? [24, 24, 26] : shade(paint[k], dim);
       return shade(paint[k], seam < 0.03 || edge < 0.04 ? dim * 0.7 : dim);
     };
     const sideW = 2 * Math.abs(Math.tan(cube.yaw)), topH = 2 * Math.abs(Math.tan(cube.pitch));

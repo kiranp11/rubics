@@ -1,8 +1,8 @@
-// Notes about each run, to help improve the page. Only on this computer's test
-// server; the public page keeps and sends nothing. No sound, and no pictures
+// Notes about each run, to help improve the page. Only on the test server, on this
+// computer or a phone on the same Wi-Fi; the public page keeps and sends nothing. No sound, and no pictures
 // unless the test page is opened with ?pictures.
 
-const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+const local = /^(localhost|127\.0\.0\.1|10\.[\d.]+|192\.168\.[\d.]+|172\.(1[6-9]|2\d|3[01])\.[\d.]+)$/.test(location.hostname);
 const pad = (n) => String(n).padStart(2, '0');
 const d = new Date();
 const run = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
@@ -27,19 +27,19 @@ export function keepPicture(video, [x, y, size], mode, found) {
   c.width = c.height = Math.min(size, 720);
   c.getContext('2d').drawImage(video, x, y, size, size, 0, 0, c.width, c.height);
   const name = `${String(Math.round(now / 100)).padStart(5, '0')}-${mode}-${found ? 'found' : 'missed'}`;
-  c.toBlob((body) => body && fetch(`/log/${run}/${name}.jpg`, { method: 'POST', body }).catch(() => {}), 'image/jpeg', 0.93);
+  c.toBlob((body) => body && fetch(`log/${run}/${name}.jpg`, { method: 'POST', body }).catch(() => {}), 'image/jpeg', 0.93);
 }
 
 function send() {
   if (!waiting.length) return;
   const body = waiting.join('\n');
   waiting = [];
-  fetch(`/log/${run}`, { method: 'POST', body, keepalive: body.length < 60000 }).catch(() => {});
+  fetch(`log/${run}`, { method: 'POST', body, keepalive: body.length < 60000 }).catch(() => {});
 }
 
 if (pictures) {
   const sign = document.createElement('p');
-  sign.textContent = 'Test: saving camera pictures on this Mac';
+  sign.textContent = 'Test: saving camera pictures on the Mac';
   sign.style.cssText = 'position:fixed;left:0;right:0;bottom:0;margin:0;padding:4px;font-size:14px;text-align:center;background:#fff;color:#43102c;z-index:9;pointer-events:none';
   document.body.append(sign);
 }

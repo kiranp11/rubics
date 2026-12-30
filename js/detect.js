@@ -4,8 +4,12 @@
 // A cube face is four flat patches that meet at a point, with a line or a colour
 // change between neighbours, and an outline that stands out from what is behind
 // it. People, clothes and furniture almost never have all of those together.
+//
+// A cube with dark lines between its squares is much easier, so stickers.js looks
+// for that first. The search here is for all-plastic cubes without dark lines.
 
 import { toLab, difference } from './colours.js';
+import { findStickers } from './stickers.js';
 
 export const FRAME = 320;
 const HALVES = [];
@@ -236,9 +240,13 @@ export const nearMiss = { score: 0 }; // the best thing in the last search, foun
  *
  * Pass the last face found to look near it, which is quick. Otherwise the whole
  * frame is searched at the given tilts; searching one tilt per frame keeps a
- * slow tablet responsive.
+ * slow tablet responsive. The face has lined: true if the cube has dark lines;
+ * pass linedOnly to look for nothing else.
  */
-export function findFace(data, last = null, tilts = TILTS) {
+export function findFace(data, last = null, tilts = TILTS, linedOnly = false) {
+  const stickers = findStickers(data, FRAME);
+  if (stickers) return { ...stickers, lined: true, score: 3 - stickers.uneven };
+  if (linedOnly) { Object.assign(nearMiss, { score: 0, half: 0, cells: [] }); return null; }
   let best = null;
   for (const tilt of last ? TILTS : tilts) {
     let near = null;

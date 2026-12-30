@@ -15,12 +15,16 @@ which Git ignores. The published page keeps no logs.
 To find out why a cube is missed, open http://localhost:8000/?pictures. That also
 saves camera pictures in `logs/`. It only works on the local server.
 
+To test on a phone with logs, run `python3 serve.py --phone` and open the link it
+prints on a phone on the same Wi-Fi. The phone warns about the certificate once.
+
 ## How it fits together
 
 | File | Job |
 | --- | --- |
 | `js/config.js` | The name shown and spoken |
-| `js/detect.js` | Finds the cube in the camera picture |
+| `js/stickers.js` | Finds a cube with dark lines between its squares |
+| `js/detect.js` | Finds other cubes in the camera picture |
 | `js/colours.js` | Reads the colours and works out the whole cube from four sides |
 | `js/lesson.js` | Plans the turns as three small goals |
 | `js/check.js` | Checks each turn from the back of the cube |

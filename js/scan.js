@@ -83,6 +83,7 @@ export class Scanner {
 
   reset() {
     this.taken = [];
+    this.lined = 0;
     this.repeatSince = null;
     this.missing = 0;
     this.still = null;
@@ -107,7 +108,10 @@ export class Scanner {
 
   look(data, now) {
     this.frame = (this.frame || 0) + 1;
-    const face = (this.seen && findFace(data, this.seen)) || findFace(data, null, [TILTS[this.frame % 3]]);
+    // Once it's clear that this cube has dark lines, look for nothing else.
+    const lined = this.lined >= 5;
+    const face = (this.seen && !lined && findFace(data, this.seen)) || findFace(data, null, [TILTS[this.frame % 3]], lined);
+    if (face?.lined) this.lined++;
     this.seen = face;
     this.note(face, now);
     keepPicture(this.video, this.crop, this.mode, Boolean(face));

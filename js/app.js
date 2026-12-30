@@ -135,8 +135,9 @@ function onRepeat() {
 let front = 0;
 function finishReading() {
   const cube = readCube(sides.map((s) => s.colours), pins, top?.colours);
-  log('read', { sides: cube.sides.map((side) => side.map((c) => COLOURS[c].name)), order: cube.order, error: Math.round(cube.error * 1000) / 1000, unsure: cube.unsure, withTop: Boolean(top) });
-  if (cube.unsure && !top) {
+  log('read', { sides: cube.sides.map((side) => side.map((c) => COLOURS[c].name)), order: cube.order, error: Math.round(cube.error * 1000) / 1000, unsure: cube.unsure, doubt: cube.doubt, withTop: Boolean(top) });
+  const doubtful = cube.error > UNSURE || cube.doubt !== undefined;
+  if (cube.unsure && !doubtful && !top) {
     wantTop = true;
     $('scanText').textContent = 'Now show me the top';
     say(SAY.top);
@@ -145,10 +146,10 @@ function finishReading() {
   }
   // With a front camera, the side facing you is the one opposite the last side shown.
   front = scanner.mirrored ? cube.order[(cube.order.indexOf(lastShown) + 2) % 4] : lastShown;
-  if (cube.error > UNSURE && retries < RETRIES) {
+  if (doubtful && retries < RETRIES) {
     // Keep the three good sides and look for the odd one out again.
     retries++;
-    missing = oddOneOut(sides.map((s) => s.colours));
+    missing = cube.error > UNSURE ? oddOneOut(sides.map((s) => s.colours)) : cube.doubt;
     log('misread', { side: missing + 1 });
     scanner.forget(sides.splice(missing, 1)[0].colours);
     top = null;
@@ -157,7 +158,7 @@ function finishReading() {
     scanner.setMode('scan');
     return;
   }
-  if (cube.error > UNSURE) {
+  if (doubtful) {
     // Show what the camera saw, not our best guess, so mistakes are easy to spot.
     guess = sides.map((s) => nameColours(s.colours, cube.shifts));
     openFix('I’m not sure about these colours', SAY.unsure);
@@ -261,7 +262,7 @@ function openMatch() {
 }
 
 function beginSteps() {
-  step = 0;
+  step = furthest = 0;
   if (!steps.length) { finish(); return; }
   show('steps');
   navigator.wakeLock?.request('screen').catch(() => {});
@@ -280,6 +281,7 @@ let hintAt = 0;         // no spoken hints before this time
 let askAt = 0;          // no picture question before this time
 let resting = false;    // true during the pause after a good turn
 let lastSeen = '';
+let furthest = 0;       // the latest step shown, to catch up after the back button
 
 const watching = () => Boolean(scanner.stream && shifts && !painting);
 
@@ -291,6 +293,7 @@ function drawStep(...before) {
   resting = false;
   lookedAway = false;
   lastSeen = '';
+  furthest = Math.max(furthest, step);
   hintAt = performance.now() + 6000;
   askAt = performance.now() + (before.includes(SAY.lookAgain) ? 12000 : 6000);
   $('stepText').textContent = TURNS[now.move];
@@ -330,6 +333,16 @@ function onWatch(colours, heldFor) {
   }
   if (seen !== 'same') lookedAway = true;
   if (seen === 'yes' && heldFor > 350) { goodTurn(); return; }
+  // She pressed back, but her cube is already further on: catch up with it.
+  if (!seen && colours && heldFor > 1000) {
+    for (let i = step + 1; i <= furthest; i++) {
+      if (!steps[i].seen || judge(stateAt(i), steps[i].move, colours, shifts) !== 'yes') continue;
+      log('caught up', { from: step + 1, to: i + 1 });
+      step = i;
+      goodTurn();
+      return;
+    }
+  }
   const now = performance.now();
   // It may well be right, but the camera can't be sure: let her compare.
   if (seen === 'maybe' && heldFor > 1500 && now > askAt) { openCheck(); return; }
@@ -368,6 +381,7 @@ function undo(wrong) {
   const { goal, colour } = steps[step];
   const extra = [wrong, inverse(wrong)].map((move) => ({ move, goal, colour, undo: true, seen: cube.slice(20) !== back.slice(20) }));
   steps = [...steps.slice(0, step), ...extra, ...steps.slice(step)];
+  furthest += extra.length;
   step++;
   drawStep(SAY.undo);
 }
