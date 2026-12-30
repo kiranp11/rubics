@@ -1,0 +1,34 @@
+# Cube helper
+
+A web page that helps a young child solve a 2x2 cube. She shows the cube to the
+camera, then follows one spoken, animated turn at a time. The camera checks each
+turn before moving on. Everything runs in the browser; no pictures leave the device.
+
+## Run it
+
+    npm start     # http://localhost:8000
+    npm test
+
+The local server also saves run logs (words and numbers, no pictures) in `logs/`,
+which Git ignores. The published page keeps no logs.
+
+## How it fits together
+
+| File | Job |
+| --- | --- |
+| `js/config.js` | The name shown and spoken |
+| `js/detect.js` | Finds the cube in the camera picture |
+| `js/colours.js` | Reads the colours and works out the whole cube from four sides |
+| `js/lesson.js` | Plans the turns as three small goals |
+| `js/check.js` | Checks each turn from the back of the cube |
+| `js/scan.js`, `js/cube3d.js`, `js/app.js` | Camera, 3D cube and screens |
+| `js/words.js`, `voice/` | Everything it says, and the recordings |
+
+After changing a sentence or the name, record again with `tools/record-voice.py`
+(instructions inside). Until then the browser's own voice is used.
+
+It expects standard colours: white opposite yellow, red opposite orange, blue
+opposite green.
+
+The recordings use the [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) voice
+"Emma". The font is [Baloo 2](https://github.com/EkType/Baloo2) (SIL Open Font License).

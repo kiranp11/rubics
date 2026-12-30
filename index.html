@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffdcea">
+<title>Cube helper</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="bar">
+  <button id="restart" class="round" aria-label="Start again" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v9.5h12V10"/></svg>
+  </button>
+  <button id="sound" class="round" aria-label="Voice" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg>
+  </button>
+</header>
+
+<main>
+  <section id="home" class="screen">
+    <h1 id="hello"></h1>
+    <div class="hero"><div id="heroWings"></div><div id="heroCube"></div></div>
+    <button id="start" class="big">Let’s go</button>
+    <button id="paintInstead" class="quiet">Colour it in without the camera</button>
+  </section>
+
+  <section id="scan" class="screen" hidden>
+    <h2 id="scanText" aria-live="polite"></h2>
+    <div class="camera" id="camera">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="overlay" width="512" height="512" aria-hidden="true"></canvas>
+      <svg id="turnArrow" viewBox="0 0 200 100" aria-hidden="true" hidden>
+        <path class="edge" d="M22 62C62 26 116 24 156 48"/><path class="edge" d="m128 62 34-9-11-33"/>
+        <path d="M22 62C62 26 116 24 156 48"/><path d="m128 62 34-9-11-33"/>
+      </svg>
+    </div>
+    <div class="scanfoot">
+      <button id="undo" class="round" aria-label="Scan the last side again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 4 11l5 5M4.5 11H14a5.5 5.5 0 0 1 0 11h-2"/></svg></button>
+      <div id="scanButterfly"></div>
+      <button id="snap" class="round snap" aria-label="Take the picture now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg></button>
+    </div>
+    <button id="flip" class="quiet" hidden>Use the other camera</button>
+  </section>
+
+  <section id="noCamera" class="screen" hidden>
+    <h2>The camera isn’t on</h2>
+    <p id="cameraHelp"></p>
+    <button id="retry" class="big">Try the camera again</button>
+    <button id="paintFallback" class="quiet">Colour it in without the camera</button>
+  </section>
+
+  <section id="fix" class="screen" hidden>
+    <h2 id="fixTitle"></h2>
+    <p id="fixHelp"></p>
+    <div id="sides"></div>
+    <div id="palette" role="radiogroup" aria-label="Colours"></div>
+    <p id="fixError" role="alert"></p>
+    <button id="fixDone" class="big">Done</button>
+    <button id="rescan" class="quiet">Scan it again</button>
+  </section>
+
+  <section id="match" class="screen" hidden>
+    <h2>Hold your cube like this</h2>
+    <div id="matchCube" class="stage pals"></div>
+    <p>Does it look the same?</p>
+    <div class="row">
+      <button id="matchNo" class="big plain">No</button>
+      <button id="matchYes" class="big">Yes</button>
+    </div>
+  </section>
+
+  <section id="steps" class="screen" hidden>
+    <h2 id="stepText" aria-live="polite"></h2>
+    <p id="why"></p>
+    <div class="lesson">
+      <div id="stepCube" class="stage pals"></div>
+      <div id="showMe">
+        <div class="camera small">
+          <video id="video2" playsinline muted autoplay></video>
+          <canvas id="overlay2" width="512" height="512" aria-hidden="true"></canvas>
+          <div id="tick" aria-hidden="true" hidden><svg viewBox="0 0 100 100"><path d="m24 53 18 19 35-43"/></svg></div>
+        </div>
+        <p id="showText"></p>
+      </div>
+    </div>
+    <div id="trail" role="img"></div>
+    <div class="row">
+      <button id="back" class="big plain">Back</button>
+      <button id="next" class="big">I did it</button>
+    </div>
+    <button id="lost" class="quiet">My cube looks different</button>
+  </section>
+
+  <section id="check" class="screen" hidden>
+    <h2>Does your cube look like this now?</h2>
+    <div id="checkCube" class="stage pals"></div>
+    <div class="row">
+      <button id="checkNo" class="big plain">No</button>
+      <button id="checkYes" class="big">Yes</button>
+    </div>
+  </section>
+
+  <section id="done" class="screen" hidden>
+    <div id="party" aria-hidden="true"></div>
+    <h1 id="doneText"></h1>
+    <div id="doneCube" class="stage"></div>
+    <button id="again" class="big">Do another one</button>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { SOLVED, MOVES, EASY_MOVES, applyMove, inverse } from '../js/cube.js';
+import { readCube } from '../js/colours.js';
+import { judge } from '../js/check.js';
+
+let seed = 11;
+const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+const real = JSON.parse(readFileSync(new URL('./real-colours.json', import.meta.url)));
+const NAMES = 'WRGYOB';
+const side = (s, f) => [...s.slice('URFDLB'.indexOf(f) * 4, 'URFDLB'.indexOf(f) * 4 + 4)].map(Number);
+
+const PAINT = [
+  [[215, 218, 222], [180, 28, 38], [25, 150, 75], [222, 208, 50], [240, 110, 35], [22, 80, 175]],
+  [[253, 250, 254], [254, 75, 95], [128, 228, 162], [255, 251, 233], [254, 212, 110], [8, 163, 254]],
+];
+const see = (state, face, paint) => {
+  const light = 0.92 + rnd() * 0.16;
+  return side(state, face).map((c) => paint[c].map((v) => Math.min(255, Math.max(0, v * light + (rnd() - 0.5) * 12))));
+};
+
+test('real pictures: reads the whole cube', () => {
+  let right = 0;
+  const N = 40, truth = Object.values(real.truth).join('');
+  for (let i = 0; i < N; i++) {
+    const cube = readCube(Object.values(real.sides).map((list) => list[Math.floor(rnd() * list.length)]));
+    if (cube.sides.flat().map((c) => NAMES[c]).join('') === truth) right++;
+  }
+  console.log(`real sides read right: ${right}/${N}`);
+  assert.ok(right >= N * 0.95);
+});
+
+test('real pictures: tells a turned cube from an unturned one', () => {
+  const { shifts } = readCube(Object.values(real.sides).map((list) => list[0]));
+  const back = (s) => side(s, 'B').join('');
+  let yes = 0, asked = 0, falseYes = 0, unturned = 0;
+  for (const { back: seen, colours } of real.checks) {
+    const now = [...seen].map((c) => NAMES.indexOf(c)).join('');
+    // Any cube whose back looks like this, reached by an easy turn the back can show.
+    for (let i = 0; i < 400; i++) {
+      let s = SOLVED;
+      for (let k = 0; k < 12; k++) s = applyMove(s, MOVES[Math.floor(rnd() * 6)]);
+      s = s.slice(0, 20) + now; // only the back matters here
+      const move = EASY_MOVES[i % 8], before = applyMove(s, inverse(move));
+      if (i < 8 && back(before) !== now && back(applyMove(before, inverse(move))) !== now) {
+        asked++;
+        if (judge(before, move, colours, shifts) === 'yes') yes++;
+      }
+      if (i >= 8 && i < 16 && back(applyMove(s, move)) !== now) {
+        unturned++;
+        if (judge(s, move, colours, shifts) === 'yes') falseYes++;
+      }
+      if (i >= 16) break;
+    }
+  }
+  console.log(`real views: accepted ${yes}/${asked} finished turns, wrongly accepted ${falseYes}/${unturned} unturned`);
+  assert.ok(yes > asked * 0.9 && falseYes < unturned * 0.02);
+});
+
+test('made-up pictures: finished, unturned and backwards turns', () => {
+  const n = { yes: 0, unturnedYes: 0, reverseYes: 0, wrongNamed: 0, misnamed: 0 };
+  let N = 0;
+  while (N < 2000) {
+    let s = SOLVED;
+    for (let k = 0; k < 30; k++) s = applyMove(s, MOVES[Math.floor(rnd() * 6)]);
+    const m = EASY_MOVES[Math.floor(rnd() * 8)], paint = PAINT[N % 2];
+    const after = applyMove(s, m), other = applyMove(s, inverse(m));
+    if ([s, other].some((q) => side(q, 'B').join('') === side(after, 'B').join(''))) continue;
+    N++;
+    if (judge(s, m, see(after, 'B', paint)) === 'yes') n.yes++;
+    if (judge(s, m, see(s, 'B', paint)) === 'yes') n.unturnedYes++;
+    const verdict = judge(s, m, see(other, 'B', paint));
+    if (verdict === 'yes') n.reverseYes++;
+    if (verdict?.wrong === inverse(m)) n.wrongNamed++; else if (verdict?.wrong) n.misnamed++;
+  }
+  console.log(Object.entries(n).map(([k, v]) => `${k} ${(100 * v / N).toFixed(1)}%`).join(', '));
+  assert.ok(n.yes > N * 0.95 && n.unturnedYes < N * 0.01 && n.reverseYes < N * 0.01);
+});
