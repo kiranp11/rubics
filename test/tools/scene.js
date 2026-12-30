@@ -31,7 +31,8 @@ export function person(rnd, size) {
   };
 }
 
-/** cube: { cx, cy, half, roll, yaw, pitch, colours, kind, light: [r, g, b], fingers, glare, haze: [strength, x, y] } */
+/** cube: { cx, cy, half, roll, yaw, pitch, colours, kind, light: [r, g, b], fingers, glare, haze: [strength, x, y],
+ * logo: { at: which square, turn: quarter turns, tall, ink: [r, g, b] } } */
 export function drawScene(size, background, cube, rnd, noise = 12) {
   const out = new Uint8ClampedArray(size * size * 4);
   const paint = cube && PAINT[cube.kind];
@@ -47,6 +48,13 @@ export function drawScene(size, background, cube, rnd, noise = 12) {
     const face = (a, b, colours, dim) => {
       const seam = Math.min(Math.abs(a), Math.abs(b)), edge = 1 - Math.max(Math.abs(a), Math.abs(b));
       const k = colours[(b > 0 ? 2 : 0) + (a > 0 ? 1 : 0)];
+      const logo = colours === cube.colours && cube.logo;
+      if (logo && k === 0 && logo.at === (b > 0 ? 2 : 0) + (a > 0 ? 1 : 0)) {
+        // The maker's name: a row of letters across the middle of a white square.
+        const p = Math.abs(a) * 2 - 1, q = Math.abs(b) * 2 - 1, [along, up] = logo.turn % 2 ? [q, p] : [p, q];
+        const letter = (along + 0.8) * 4.4;
+        if (Math.abs(up) < logo.tall && Math.abs(along) < 0.8 && (letter % 1 < 0.45 || (letter % 1 < 0.8 && Math.abs(up) > logo.tall * 0.6))) return shade(logo.ink, dim);
+      }
       if (black) return seam < 0.05 || edge < 0.06 ? [24, 24, 26] : shade(paint[k], dim);
       return shade(paint[k], seam < 0.03 || edge < 0.04 ? dim * 0.7 : dim);
     };

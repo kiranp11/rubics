@@ -13,6 +13,7 @@ for (let h = 12.5; h < 130; h *= 1.16) HALVES.push(h);
 export const TILTS = [0, 0.26, -0.26];
 
 const MAX_SPREAD = 1500;    // colour variance allowed inside one square
+const MAX_PLAIN = 500;      // and in the plain part of a square with printing on it
 const MIN_GAP = 7;          // brightness change that counts as a line
 const MIN_DIFFERENT = 0.05; // colour change that counts as a different square
 const MIN_OUTLINE = 6;      // of 8 outer edges that must stand out
@@ -69,6 +70,28 @@ function patch(t, cx, cy, rx, ry = rx) {
   return { x: cx, y: cy, rgb: [r, g, l], spread };
 }
 
+/**
+ * The white square with the maker's name printed on it: its colour is read from
+ * the plain strips on either side of the printing. Null if it isn't one.
+ */
+function printed(t, c, h) {
+  for (const [dx, dy] of [[0, 1], [1, 0]]) {
+    const strips = [-1, 1].map((k) => {
+      let best = null;
+      for (const far of [0.28, 0.34, 0.4]) {
+        const q = patch(t, c.x + dx * k * h * far, c.y + dy * k * h * far, h * (dx ? 0.05 : 0.27), h * (dy ? 0.05 : 0.27));
+        if (q.spread < MAX_PLAIN && (!best || luma(q.rgb) > luma(best.rgb))) best = q;
+      }
+      return best;
+    });
+    if (strips.some((q) => !q || luma(q.rgb) < luma(c.rgb) + 4)) continue;
+    const labs = strips.map((q) => toLab(q.rgb));
+    if (labs.some((l) => l[0] < 0.6 || Math.hypot(l[1], l[2]) > 0.07) || difference(...labs) > 0.04) continue;
+    return { ...c, printed: true, rgb: [0, 1, 2].map((k) => (strips[0].rgb[k] + strips[1].rgb[k]) / 2), spread: Math.max(strips[0].spread, strips[1].spread) };
+  }
+  return null;
+}
+
 const luma = (rgb) => 0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2];
 
 /** How strongly a line shows between two points: the biggest brightness bump on the way. */
@@ -91,6 +114,7 @@ function sharp(t, a, b, la, lb, d, line, h) {
   const across = Math.abs(a.x - b.x) > Math.abs(a.y - b.y);
   const reach = h * 0.32, thin = Math.max(0.5, h * 0.03), long = h * 0.24;
   for (const [from, sign, own, other] of [[a, 1, la, lb], [b, -1, lb, la]]) {
+    if (from.printed) continue; // the letters may reach the edge
     const strip = across ? patch(t, from.x + sign * reach, from.y, thin, long) : patch(t, from.x, from.y + sign * reach, long, thin);
     if (d > MIN_DIFFERENT) {
       const lab = toLab(strip.rgb);
@@ -131,13 +155,19 @@ function search(t, tilt, near) {
     for (let cy = Math.max(h, y0); cy <= Math.min(FRAME - h, y1); cy += step) {
       next: for (let cx = Math.max(h, x0); cx <= Math.min(FRAME - h, x1); cx += step) {
         const cells = [];
-        let spread = 0, patchy = 0;
+        let spread = 0, patchy = 0, busy = -1;
         for (const [dx, dy] of CORNERS) {
           const c = patch(t, cx + dx * o, cy + dy * o, r);
-          // One square may be patchy: logos and shine.
-          if (c.spread > MAX_SPREAD && (++patchy > 1 || c.spread > MAX_SPREAD * 4)) continue next;
-          spread += Math.min(c.spread, MAX_SPREAD);
+          // One square may be patchy: a printed name or shine.
+          if (c.spread > MAX_SPREAD && ++patchy > 1) continue next;
+          if (c.spread > MAX_PLAIN && (busy < 0 || c.spread > cells[busy].spread)) busy = cells.length;
           cells.push(c);
+        }
+        const name = busy >= 0 && printed(t, cells[busy], h);
+        if (name) { cells[busy] = name; patchy = 1; }
+        for (const c of cells) {
+          if (c.spread > MAX_SPREAD * 4) continue next;
+          spread += Math.min(c.spread, MAX_SPREAD);
         }
         const labs = [];
         let vivid = 0;
@@ -171,6 +201,8 @@ function search(t, tilt, near) {
           edge += Math.min(0.15, Math.max(d, line / 250));
         }
         if (outline < MIN_OUTLINE) continue;
+        // A page of writing looks a little like a white side with a name on it.
+        if (name && labs.every((l) => Math.hypot(l[1], l[2]) < 0.07)) patchy += 2;
         const score = inner + edge * 0.6 + vivid * 0.8 + outline * 0.05 - spread / 12000 - patchy * 0.1;
         if (!best || score > best.score) best = { tx: cx, ty: cy, half: h, tilt, cells, score };
       }
@@ -226,6 +258,9 @@ export function sampleAt(data, half = 80) {
   const t = totals(data), m = FRAME / 2;
   return {
     cx: m, cy: m, half, tilt: 0,
-    cells: CORNERS.map(([dx, dy]) => patch(t, m + (dx * half) / 2, m + (dy * half) / 2, half * 0.25)),
+    cells: CORNERS.map(([dx, dy]) => {
+      const c = patch(t, m + (dx * half) / 2, m + (dy * half) / 2, half * 0.25);
+      return printed(t, c, half) || c;
+    }),
   };
 }

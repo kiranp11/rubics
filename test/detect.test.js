@@ -21,6 +21,23 @@ for (const [name, small, large] of [['small', 0.065, 0.125], ['medium', 0.125, 0
   });
 }
 
+test('finds a side whose white square has a name printed on it', () => {
+  const N = 60;
+  let found = 0, white = 0;
+  for (let i = 0; i < N; i++) {
+    const cube = randomCube(rnd, FRAME, 0.1, 0.25), at = i % 4;
+    cube.colours = cube.colours.map((k, j) => (j === at ? 0 : k || 1));
+    cube.logo = { at, turn: i % 2, tall: 0.22 + rnd() * 0.18, ink: [[30, 30, 34], [20, 60, 160], [200, 30, 40]][i % 3] };
+    cube.glare = null;
+    const face = findFace(drawScene(FRAME, person(rnd, FRAME), cube, rnd));
+    if (!face || Math.hypot(face.cx - cube.cx, face.cy - cube.cy) > cube.half * 0.35) continue;
+    found++;
+    if (face.cells[at].rgb.every((v, d) => Math.abs(v - PAINT[cube.kind][0][d] * cube.light[d]) < 35)) white++;
+  }
+  console.log(`printed: found ${found}/${N}, white right in ${white}`);
+  assert.ok(found >= N * 0.85 && white >= found * 0.95);
+});
+
 test('does not see a cube on people', () => {
   let wrong = 0;
   for (let i = 0; i < 80; i++) if (findFace(drawScene(FRAME, person(rnd, FRAME), null, rnd))) wrong++;
